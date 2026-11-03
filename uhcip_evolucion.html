@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>UHCIP – Evaluación y Plan de Cuidados</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+  :root{
+    --bg:#f4f3f0;--surface:#fff;--surface2:#f9f8f6;--border:#e0ddd8;--border2:#d0cdc8;
+    --text:#1a1916;--text2:#5a5753;--text3:#9a9693;
+    --accent:#5c1f2e;--accent-light:#f5e8ec;--accent-dark:#43151f;
+    --blue:#1a2e5c;--blue-bg:#e8ecf5;
+    --amber:#5c3a00;--amber-bg:#fdf3e0;
+    --red:#5c1a1a;--red-bg:#f5e8e8;
+    --green:#1a5c3a;--green-bg:#e8f5ee;
+    --font:'IBM Plex Sans',sans-serif;--mono:'IBM Plex Mono',monospace;--radius:6px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.5;}
+  .shell{display:grid;grid-template-columns:270px 1fr;min-height:100vh;}
+  .sidebar{background:var(--accent);color:#fff;padding:24px 18px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;}
+  .sb-logo{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.45);margin-bottom:5px;}
+  .sb-title{font-size:15px;font-weight:600;line-height:1.3;margin-bottom:3px;}
+  .sb-sub{font-size:11px;color:rgba(255,255,255,.55);margin-bottom:24px;line-height:1.5;}
+  .sb-label{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.4);margin-bottom:7px;}
+  .api-wrap{position:relative;}
+  .api-input{width:100%;padding:7px 32px 7px 9px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:var(--radius);font-family:var(--mono);font-size:11px;color:#fff;}
+  .api-input::placeholder{color:rgba(255,255,255,.3);}
+  .api-input:focus{outline:none;border-color:rgba(255,255,255,.45);}
+  .api-eye{position:absolute;right:7px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:rgba(255,255,255,.45);font-size:12px;}
+  .api-hint{font-size:10px;color:rgba(255,255,255,.35);margin-top:5px;line-height:1.55;}
+  .sb-warning{background:rgba(255,200,0,.12);border:1px solid rgba(255,200,0,.25);border-radius:var(--radius);padding:8px 10px;font-size:10px;color:rgba(255,255,200,.75);line-height:1.55;margin-top:18px;}
+  .sb-footer{margin-top:auto;padding-top:16px;border-top:1px solid rgba(255,255,255,.1);font-size:10px;color:rgba(255,255,255,.3);line-height:1.6;}
+
+  .main{padding:28px 32px;max-width:880px;}
+  .sec-title{font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin:22px 0 12px;padding-bottom:7px;border-bottom:1px solid var(--border);}
+  .sec-title:first-child{margin-top:0;}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;margin-bottom:14px;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px;}
+  .field{display:flex;flex-direction:column;gap:4px;}
+  .field label{font-size:11px;font-weight:500;color:var(--text2);}
+  input[type=text],select,textarea{font-family:var(--font);font-size:13px;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:7px 9px;width:100%;}
+  input[type=text]:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);background:#fff;}
+  textarea{resize:vertical;line-height:1.6;}
+  .hint{font-size:11px;color:var(--text3);margin-top:5px;line-height:1.5;}
+
+  .diag-list{display:flex;flex-direction:column;gap:9px;margin-bottom:10px;}
+  .diag-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;}
+  .diag-head{display:flex;align-items:center;gap:7px;margin-bottom:9px;}
+  .diag-num{font-family:var(--mono);font-size:10px;background:var(--accent);color:#fff;border-radius:3px;padding:2px 7px;}
+  .diag-rm{margin-left:auto;font-size:11px;padding:2px 8px;background:transparent;border:1px solid var(--border2);border-radius:var(--radius);cursor:pointer;color:var(--text2);font-family:var(--font);}
+  .diag-rm:hover{background:var(--red-bg);color:var(--red);}
+  .diag-row{display:grid;grid-template-columns:1.2fr 1.2fr .8fr;gap:8px;}
+  .add-btn{font-size:12px;font-family:var(--font);padding:6px 13px;border-radius:var(--radius);cursor:pointer;font-weight:500;background:var(--accent-light);border:1px solid #e0bcc6;color:var(--accent);}
+  .add-btn:hover{background:#eed6dd;}
+
+  .semio-domain{margin-bottom:12px;}
+  .semio-domain-label{font-size:11px;font-weight:600;color:var(--text2);margin-bottom:6px;}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;}
+  .chip{font-size:11.5px;padding:4px 11px;border:1px solid var(--border);border-radius:20px;cursor:pointer;color:var(--text2);background:var(--surface2);user-select:none;transition:all .1s;}
+  .chip:hover{border-color:var(--border2);background:#fff;}
+  .chip.sel{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .chip.plan.sel{background:var(--green);border-color:var(--green);}
+  .domain-hl .semio-domain-label{color:var(--accent);}
+
+  .gen-btn{width:100%;padding:12px;margin-top:6px;font-size:14px;font-weight:600;font-family:var(--font);background:var(--accent);color:#fff;border:none;border-radius:var(--radius);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;}
+  .gen-btn:hover{background:var(--accent-dark);}
+  .gen-btn:disabled{opacity:.5;cursor:not-allowed;}
+  .err-msg{margin-top:9px;font-size:12px;color:var(--red);background:var(--red-bg);border:1px solid #f0c0c0;border-radius:var(--radius);padding:8px 11px;display:none;line-height:1.5;}
+  .progress{margin-top:9px;font-size:12px;color:var(--text2);display:none;}
+
+  .output-area{display:none;}
+  .output-area.visible{display:block;}
+  .out-block{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin-bottom:12px;}
+  .out-block-title{font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+  .badge{font-size:10px;padding:2px 7px;border-radius:3px;font-weight:500;}
+  .b-acc{background:var(--accent-light);color:var(--accent);}
+  .b-amb{background:var(--amber-bg);color:var(--amber);}
+  .b-grn{background:var(--green-bg);color:var(--green);}
+  .out-text{font-size:13.5px;line-height:1.85;white-space:pre-wrap;}
+  .out-text.streaming::after{content:'▌';animation:blink .7s steps(1) infinite;color:var(--accent);}
+  @keyframes blink{50%{opacity:0;}}
+  .copy-btn{margin-top:12px;font-size:11px;font-family:var(--font);padding:5px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;color:var(--text2);font-weight:500;}
+  .copy-btn:hover{background:var(--accent-light);color:var(--accent);}
+  .copy-all-btn{width:100%;margin-top:4px;padding:10px;font-size:13px;font-weight:500;font-family:var(--font);background:#fff;color:var(--accent);border:1px solid var(--accent);border-radius:var(--radius);cursor:pointer;}
+  .copy-all-btn:hover{background:var(--accent-light);}
+  @keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+  .spinning{display:inline-block;animation:spin .8s linear infinite;}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<aside class="sidebar">
+  <div class="sb-logo">Unidad de Hospitalización de Cuidados Intensivos en Psiquiatría</div>
+  <div class="sb-title">UHCIP – Evaluación y Plan de Cuidados</div>
+  <div class="sb-sub">Examen mental dirigido · Discusión diagnóstica diferencial · Plan de cuidados integrales</div>
+
+  <div class="sb-label">API Key de OpenRouter</div>
+  <div class="api-wrap">
+    <input type="password" id="apiKey" class="api-input" placeholder="sk-or-v1-…"/>
+    <button class="api-eye" onclick="toggleKey()">👁</button>
+  </div>
+  <div class="api-hint">Guardada solo en este navegador.</div>
+
+  <div class="sb-warning">⚠ Herramienta de apoyo clínico. Toda indicación debe ser validada por el médico tratante y el equipo. No reemplaza el juicio clínico.</div>
+
+  <div class="sb-footer">
+    Motor: Llama 3.3 70B (gratuito) + respaldos<br>
+    Generación en 3 pasos con reintento automático<br>
+    Versión 1.0
+  </div>
+</aside>
+
+<main class="main">
+
+  <div class="sec-title">01 — Datos del paciente</div>
+  <div class="card">
+    <div class="row3" style="margin-bottom:11px">
+      <div class="field"><label>Nombre</label><input type="text" id="nombre" placeholder="Nombre completo"/></div>
+      <div class="field"><label>Edad</label><input type="text" id="edad" placeholder="Ej: 28 años"/></div>
+      <div class="field"><label>Sexo</label><select id="sexo"><option value="femenino">Femenino</option><option value="masculino">Masculino</option></select></div>
+    </div>
+    <div class="row3" style="margin-bottom:11px">
+      <div class="field"><label>Momento</label>
+        <select id="momento">
+          <option value="ingreso">Ingreso a UHCIP</option>
+          <option value="evolucion">Evolución diaria</option>
+          <option value="preegreso">Pre-egreso</option>
+        </select>
+      </div>
+      <div class="field"><label>Día de hospitalización</label><input type="text" id="diaHosp" placeholder="Ej: día 3"/></div>
+      <div class="field"><label>Fecha</label><input type="text" id="fecha" placeholder="Ej: 03-11-2026"/></div>
+    </div>
+    <div class="field"><label>Motivo de ingreso / contexto de llegada</label>
+      <input type="text" id="motivo" placeholder="Ej: derivada desde urgencia por agitación psicomotora y conducta desorganizada, traída por carabineros…"/>
+    </div>
+  </div>
+
+  <div class="sec-title">02 — Diagnósticos (principal, diferenciales y comorbilidades)</div>
+  <div class="diag-list" id="diagList"></div>
+  <button class="add-btn" onclick="addDiag()">＋ Agregar diagnóstico o hipótesis</button>
+  <p class="hint">Marca como <b>Diferencial / en estudio</b> las hipótesis que aún no se despejan: la síntesis discutirá a favor y en contra de cada una.</p>
+
+  <div class="sec-title">03 — Descripción semiológica / examen mental de hoy</div>
+  <div class="card">
+    <textarea id="semioTexto" style="min-height:150px" placeholder="Escribe libremente lo observado: nivel de conciencia, orientación, atención, actitud, psicomotilidad, lenguaje, afecto, pensamiento, sensopercepción, riesgo suicida/heteroagresivo, sueño, alimentación, insight… Puede ser en frases cortas o apuntes. Ej: obnubilado, fluctuante, desorientado en tiempo, suspicaz, soliloquios, actitud alucinatoria, irritable, delirio persecutorio poco sistematizado, insomnio, sin ideación suicida."></textarea>
+    <p class="hint">Escribe primero lo relativo a conciencia, orientación y atención: si hay compromiso, el examen lo describe primero y señala qué dominios no son plenamente evaluables.</p>
+  </div>
+
+  <div class="sec-title">04 — Información clínica</div>
+  <div class="card">
+    <div class="field" style="margin-bottom:11px"><label>Observaciones de hoy (enfermería, conducta en sala, sueño, alimentación, eventos, contenciones, fármacos administrados)</label>
+      <textarea id="hoy" style="min-height:100px" placeholder="Texto libre…"></textarea>
+    </div>
+    <div class="field" style="margin-bottom:11px"><label>Exámenes y estudio orgánico (laboratorio, tóxicos, imágenes, EEG, signos vitales)</label>
+      <textarea id="examenes" style="min-height:60px" placeholder="Ej: hemograma normal, Na 128, drogas en orina (+) cocaína, TAC cerebro sin lesiones, febril 38,2…"/></textarea>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Tratamiento farmacológico actual</label>
+        <textarea id="farmacos" style="min-height:60px" placeholder="Ej: haloperidol 5 mg im sos, olanzapina 10 mg noche, lorazepam 2 mg c/8h…"></textarea>
+      </div>
+      <div class="field"><label>Evolución previa (opcional, para modular el examen)</label>
+        <textarea id="previo" style="min-height:60px" placeholder="Pega el examen mental o evolución anterior…"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-title">05 — Plan de cuidados integrales: áreas de trabajo</div>
+  <div class="card">
+    <p class="hint" style="margin:0 0 10px">Selecciona las áreas a trabajar. Se generará un plan por cada una con objetivo, acciones por estamento e indicadores.</p>
+    <div class="chips" id="planChips"></div>
+    <div class="field" style="margin-top:12px"><label>Otras áreas de trabajo (texto libre)</label>
+      <input type="text" id="planLibre" placeholder="Ej: manejo de hiponatremia, coordinación con tribunal de familia…"/>
+    </div>
+  </div>
+
+  <button class="gen-btn" id="genBtn" onclick="generar()">✦ Generar examen mental, discusión diagnóstica y plan de cuidados</button>
+  <div class="progress" id="progress"></div>
+  <div class="err-msg" id="errMsg"></div>
+
+  <div class="output-area" id="outputArea">
+    <div class="sec-title">06 — Resultado</div>
+
+    <div class="out-block">
+      <div class="out-block-title">Examen mental <span class="badge b-acc">Dirigido por diagnóstico y semiología</span></div>
+      <div class="out-text" id="outExamen"></div>
+      <button class="copy-btn" onclick="copiar('outExamen',this)">⎘ Copiar</button>
+    </div>
+
+    <div class="out-block">
+      <div class="out-block-title">Síntesis y discusión diagnóstica <span class="badge b-amb">Diferencial</span></div>
+      <div class="out-text" id="outDiscusion"></div>
+      <button class="copy-btn" onclick="copiar('outDiscusion',this)">⎘ Copiar</button>
+    </div>
+
+    <div class="out-block">
+      <div class="out-block-title">Plan de cuidados integrales <span class="badge b-grn">Por área de trabajo</span></div>
+      <div class="out-text" id="outPlan"></div>
+      <button class="copy-btn" onclick="copiar('outPlan',this)">⎘ Copiar</button>
+    </div>
+
+    <button class="copy-all-btn" onclick="copiarTodo(this)">⎘ Copiar evolución completa</button>
+  </div>
+
+</main>
+</div>
+
+<script>
+const GRUPOS=[
+  {val:'A',label:'Grupo A – Orgánicos (delirium, deterioro)'},
+  {val:'B',label:'Grupo B – Consumo de sustancias'},
+  {val:'C',label:'Grupo C – Esquizofrenia / psicosis'},
+  {val:'D',label:'Grupo D – Trastornos del humor'},
+  {val:'E',label:'Grupo E – Neuróticos / adaptativos'},
+  {val:'F',label:'Grupo F – Personalidad'},
+  {val:'G_RM',label:'Grupo G – Desarrollo intelectual'},
+  {val:'G_TEA',label:'Grupo G – Espectro autista'},
+];
+const DIAGS={
+  A:[{v:'delirium',l:'Delirium / síndrome confusional agudo'},{v:'delirium_sust',l:'Delirium por sustancias o abstinencia'},{v:'psicosis_organica',l:'Psicosis orgánica / secundaria a condición médica'},{v:'deterioro',l:'Deterioro cognitivo / demencia'},{v:'tec_epilepsia',l:'Trastorno mental por TEC / epilepsia'},{v:'tmo_otro',l:'Otro trastorno mental orgánico'}],
+  B:[{v:'intox',l:'Intoxicación aguda por sustancias'},{v:'abst_oh',l:'Síndrome de abstinencia alcohólica'},{v:'abst_otro',l:'Síndrome de abstinencia (otras sustancias)'},{v:'psicosis_inducida',l:'Psicosis inducida por sustancias'},{v:'dep_oh',l:'Dependencia al alcohol'},{v:'dep_drogas',l:'Dependencia a drogas (cocaína, PBC, cannabis…)'},{v:'politox',l:'Politoxicomanía'}],
+  C:[{v:'primer_brote',l:'Primer episodio psicótico'},{v:'esquizofrenia',l:'Esquizofrenia (descompensación)'},{v:'esquizoafectivo',l:'Trastorno esquizoafectivo'},{v:'delirante',l:'Trastorno delirante persistente'},{v:'psicosis_aguda',l:'Trastorno psicótico agudo y transitorio'}],
+  D:[{v:'mania',l:'TAB – episodio maníaco (con o sin psicosis)'},{v:'mixto',l:'TAB – episodio mixto'},{v:'tab_dep',l:'TAB – episodio depresivo'},{v:'dep_severa',l:'Episodio depresivo severo'},{v:'dep_psicotica',l:'Depresión con síntomas psicóticos'},{v:'dep_catatonia',l:'Depresión / cuadro con catatonía'}],
+  E:[{v:'reaccion_estres',l:'Reacción aguda a estrés'},{v:'adaptacion',l:'Trastorno de adaptación'},{v:'tep',l:'Trastorno por estrés postraumático'},{v:'disociativo',l:'Trastorno disociativo / conversivo'},{v:'toc',l:'Trastorno obsesivo-compulsivo severo'}],
+  F:[{v:'tp_limitrofe',l:'Trastorno de personalidad limítrofe'},{v:'tp_antisocial',l:'Trastorno de personalidad antisocial'},{v:'tp_histrionico',l:'Trastorno de personalidad histriónico'},{v:'tp_paranoide',l:'Trastorno de personalidad paranoide'},{v:'tp_otro',l:'Trastorno de personalidad (otro / mixto)'}],
+  G_RM:[{v:'rm_leve',l:'Discapacidad intelectual leve'},{v:'rm_moderado',l:'Discapacidad intelectual moderada'},{v:'rm_grave',l:'Discapacidad intelectual grave'}],
+  G_TEA:[{v:'tea_leve',l:'TEA leve'},{v:'tea_moderado',l:'TEA moderado'},{v:'tea_severo',l:'TEA severo'}],
+};
+const LABEL={};Object.values(DIAGS).flat().forEach(d=>LABEL[d.v]=d.l);
+
+const PLANES=['Despeje diagnóstico','Despeje de conciencia / manejo de delirium','Estudio orgánico','Ajuste de tratamiento farmacológico','Manejo de agitación e impulsividad','Manejo de riesgo suicida','Manejo de síntomas psicóticos','Estabilización anímica','Manejo de intoxicación / síndrome de abstinencia','Regulación de ciclo sueño-vigilia y alimentación','Adherencia y psicoeducación','Evaluación de red de apoyo','Intervención familiar','Evaluación social / vulneración de derechos','Terapia ocupacional y rehabilitación','Manejo de comorbilidad médica','Plan de egreso y continuidad de cuidados'];
+
+let diagCount=0;
+
+function init(){
+  buildPlanes();addDiag();
+  try{const k=localStorage.getItem('or_key_uhcip')||localStorage.getItem('or_key_evolucion');if(k)document.getElementById('apiKey').value=k;}catch(e){}
+}
+function toggleKey(){const i=document.getElementById('apiKey');i.type=i.type==='password'?'text':'password';}
+
+function buildPlanes(){
+  const c=document.getElementById('planChips');
+  PLANES.forEach(p=>{
+    const ch=document.createElement('span');ch.className='chip plan';ch.textContent=p;
+    ch.onclick=()=>ch.classList.toggle('sel');c.appendChild(ch);
+  });
+}
+function getPlanes(){
+  const p=[...document.querySelectorAll('#planChips .chip.sel')].map(c=>c.textContent);
+  const libre=document.getElementById('planLibre').value.trim();
+  if(libre)libre.split(/[,;]/).map(s=>s.trim()).filter(Boolean).forEach(s=>p.push(s));
+  return p;
+}
+
+function addDiag(){
+  const n=++diagCount;
+  const el=document.createElement('div');el.className='diag-card';el.id=`diag_${n}`;
+  el.innerHTML=`
+    <div class="diag-head"><span class="diag-num">DX</span><button class="diag-rm" onclick="document.getElementById('diag_${n}').remove()">✕ Quitar</button></div>
+    <div class="diag-row">
+      <div class="field"><label>Grupo</label>
+        <select id="g_${n}" onchange="onGrupo(${n})"><option value="">— Grupo —</option>${GRUPOS.map(g=>`<option value="${g.val}">${g.label}</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>Diagnóstico</label><select id="d_${n}"><option value="">— Primero el grupo —</option></select></div>
+      <div class="field"><label>Rol</label>
+        <select id="r_${n}"><option value="Principal">Principal</option><option value="Diferencial / en estudio">Diferencial / en estudio</option><option value="Comorbilidad">Comorbilidad</option></select>
+      </div>
+    </div>`;
+  document.getElementById('diagList').appendChild(el);
+}
+function onGrupo(n){
+  const g=document.getElementById(`g_${n}`).value,sel=document.getElementById(`d_${n}`);
+  sel.innerHTML='<option value="">— Seleccionar —</option>';
+  (DIAGS[g]||[]).forEach(d=>{const o=document.createElement('option');o.value=d.v;o.textContent=d.l;sel.appendChild(o);});
+}
+function getDiags(){
+  return [...document.querySelectorAll('.diag-card')].map(el=>{
+    const id=el.id.replace('diag_','');
+    return{diag:document.getElementById(`d_${id}`).value,rol:document.getElementById(`r_${id}`).value};
+  }).filter(d=>d.diag);
+}
+
+async function generar(){
+  const apiKey=document.getElementById('apiKey').value.trim();
+  if(!apiKey)return mostrarError('Ingresa tu API key de OpenRouter en el panel izquierdo.');
+  const v=id=>document.getElementById(id).value.trim();
+  const diags=getDiags(),semioTxt=v('semioTexto'),planes=getPlanes();
+  if(!diags.length)return mostrarError('Agrega al menos un diagnóstico o hipótesis.');
+  if(!semioTxt&&!v('hoy'))return mostrarError('Escribe la descripción semiológica o las observaciones de hoy.');
+  mostrarError('');
+  try{localStorage.setItem('or_key_uhcip',apiKey);}catch(e){}
+
+  const momentoMap={ingreso:'Ingreso a UHCIP',evolucion:'Evolución diaria en UHCIP',preegreso:'Evaluación de pre-egreso'};
+  const diagStr=diags.map((d,i)=>`  ${i+1}. ${LABEL[d.diag]} [${d.rol}]`).join('\n');
+  const hayDiferenciales=diags.some(d=>d.rol.startsWith('Diferencial'))||diags.filter(d=>d.rol==='Principal').length>1;
+  const consComprometida=/somnolient|obnubil|sopor|fluctua|sedad|sedaci|intoxicad|desorientad|hipoprosex|confus|delirium|estupor/i.test(semioTxt+' '+v('hoy'));
+
+  const contexto=`DATOS:
+- Paciente: ${v('nombre')||'no especificado'}, ${v('edad')||'edad no especificada'}, sexo ${v('sexo')}
+- Momento: ${momentoMap[v('momento')]}${v('diaHosp')?', '+v('diaHosp')+' de hospitalización':''}${v('fecha')?' ('+v('fecha')+')':''}
+- Unidad: UHCIP (Unidad de Hospitalización de Cuidados Intensivos en Psiquiatría), sistema público de salud de Chile
+- Motivo de ingreso / contexto: ${v('motivo')||'no especificado'}
+
+DIAGNÓSTICOS E HIPÓTESIS:
+${diagStr}
+
+DESCRIPCIÓN SEMIOLÓGICA DE HOY (apuntes del evaluador, texto libre):
+${semioTxt||'(no escrita; derivar de las observaciones)'}
+
+OBSERVACIONES DE HOY:
+${v('hoy')||'(sin observaciones adicionales)'}
+
+EXÁMENES Y ESTUDIO ORGÁNICO:
+${v('examenes')||'(no informados)'}
+
+TRATAMIENTO ACTUAL:
+${v('farmacos')||'(no informado)'}
+
+EVOLUCIÓN PREVIA:
+${v('previo')||'(sin evolución previa — ingreso o primera evaluación)'}`;
+
+  const reglaConciencia=consComprometida
+    ?'IMPORTANTE: existe compromiso de conciencia, orientación o atención. Descríbelo primero y con precisión (nivel, fluctuación, orientación, atención). Señala explícitamente qué dominios del examen quedan limitados o no son plenamente evaluables por este compromiso (por ejemplo, el contenido del pensamiento o la sensopercepción no pueden atribuirse con certeza a un cuadro primario mientras la conciencia esté alterada).'
+    :'La conciencia se informa sin compromiso; descríbela brevemente como lúcida/vigil y orientada si corresponde.';
+
+  const pExamen=`Eres psiquiatra de adultos de una UHCIP del sistema público chileno, con formación en psicopatología descriptiva clásica (Jaspers, Schneider, Capponi).
+
+${contexto}
+
+TAREA: Redacta ÚNICAMENTE el EXAMEN MENTAL. Comienza directamente con la primera frase descriptiva (ej: "Paciente de sexo masculino, que representa…"). Sin títulos, sin encabezados, sin conclusiones, sin repetir estas instrucciones.
+
+REGLAS:
+- Prosa clínica continua, tercera persona, 5 a 7 párrafos, sin listas.
+- ${reglaConciencia}
+- Todo lo descrito en los apuntes semiológicos es OBLIGATORIO: tómalo como base y elabóralo en prosa con lenguaje psicopatológico técnico, coherente con los diagnósticos e hipótesis. No inventes hallazgos que contradigan los apuntes; lo no descrito complétalo de forma neutra y prudente, sin agregar síntomas positivos no mencionados.
+- Orden: conciencia, orientación y atención; presentación y actitud; psicomotilidad y conducta en sala; lenguaje; afectividad; pensamiento (curso y contenido, estructura y sistematización de ideas delirantes si las hay); sensopercepción (categoría fenomenológica); riesgo suicida y heteroagresivo; ritmos biológicos (sueño, alimentación); insight y conciencia de enfermedad.
+- Si hay evolución previa, modula cada hallazgo respecto al estado anterior (qué persiste, mejora o empeora).
+- Sin frases de relleno ni repeticiones. Termina sin resumen valorativo.`;
+
+  const outArea=document.getElementById('outputArea');
+  const oEx=document.getElementById('outExamen'),oDi=document.getElementById('outDiscusion'),oPl=document.getElementById('outPlan');
+  [oEx,oDi,oPl].forEach(o=>{o.textContent='';o.classList.remove('streaming');});
+  outArea.classList.add('visible');
+  const btn=document.getElementById('genBtn');btn.disabled=true;
+
+  try{
+    setProgreso('Paso 1 de 3: examen mental…');
+    const examen=await llamarModelo(apiKey,pExamen,oEx);
+
+    setProgreso('Paso 2 de 3: síntesis y discusión diagnóstica…');
+    const pDiscusion=`Eres psiquiatra de adultos de una UHCIP del sistema público chileno, experto en psicopatología descriptiva y diagnóstico diferencial en el paciente agudo.
+
+${contexto}
+
+EXAMEN MENTAL YA REDACTADO (úsalo como base, no lo repitas):
+${examen}
+
+TAREA: Redacta ÚNICAMENTE la SÍNTESIS Y DISCUSIÓN DIAGNÓSTICA. Comienza directamente con el texto, sin títulos ni repetir instrucciones.
+
+CONTENIDO (prosa continua, sin listas):
+1. Síntesis psicopatológica del cuadro actual en 1 párrafo: síndrome predominante (confusional, psicótico, maníaco, depresivo, catatónico, de intoxicación/abstinencia, etc.) y su temporalidad.
+2. ${hayDiferenciales?'DISCUSIÓN DIFERENCIAL (núcleo de esta sección): para cada hipótesis en juego, expón los elementos clínicos, evolutivos y de laboratorio A FAVOR y EN CONTRA. Contrasta explícitamente las alternativas entre sí (por ejemplo: delirium vs psicosis primaria vs psicosis inducida por sustancias vs episodio maníaco con síntomas psicóticos; catatonía vs estupor depresivo vs causa orgánica).':'DISCUSIÓN DIFERENCIAL: aunque se informa un diagnóstico principal, discute brevemente los diferenciales pertinentes al síndrome y por qué impresionan menos probables.'}
+3. PRINCIPIO DE JERARQUÍA: ${consComprometida?'dado el compromiso de conciencia, prioriza descartar causa orgánica (delirium por condición médica, intoxicación, abstinencia, causa neurológica o metabólica) antes de atribuir el cuadro a un trastorno psiquiátrico primario; explica por qué la psicopatología no puede caracterizarse plenamente hasta el despeje de conciencia.':'recuerda que en el paciente agudo lo orgánico y lo inducido por sustancias debe descartarse antes de concluir un trastorno primario; señala si esto ya está suficientemente descartado o no.'}
+4. QUÉ DESPEJARÁ EL DIAGNÓSTICO: exámenes, observación evolutiva (curso tras desintoxicación o despeje de conciencia, respuesta a tratamiento, tiempo de observación libre de sustancias), información de terceros e historia longitudinal necesarios.
+5. Cierra con un párrafo que comience exactamente con "Impresión diagnóstica actual:" señalando el diagnóstico más probable, los diferenciales que permanecen abiertos y el grado de certeza (provisional / probable / establecido).
+
+ESTILO: técnico, analítico, sin repeticiones. Usa expresiones como "impresiona", "a juicio de este evaluador", "se comprende desde", "no es posible descartar aún".`;
+    const discusion=await llamarModelo(apiKey,pDiscusion,oDi);
+
+    setProgreso('Paso 3 de 3: plan de cuidados integrales…');
+    const listaPlanes=planes.length?planes.map((p,i)=>`  ${i+1}. ${p}`).join('\n'):'  (no seleccionadas: propone tú las 4 a 6 áreas más pertinentes para este caso en UHCIP)';
+    const pPlan=`Eres psiquiatra de adultos de una UHCIP del sistema público chileno, coordinando el plan de cuidados integrales con el equipo multidisciplinario (enfermería, TENS, psicología, terapia ocupacional, trabajo social).
+
+${contexto}
+
+SÍNTESIS Y DISCUSIÓN DIAGNÓSTICA YA REDACTADA (base para el plan, no la repitas):
+${discusion}
+
+ÁREAS DE TRABAJO SELECCIONADAS:
+${listaPlanes}
+
+TAREA: Redacta ÚNICAMENTE el PLAN DE CUIDADOS INTEGRALES. Comienza directamente con el primer plan, sin títulos generales ni repetir instrucciones.
+
+Para CADA área usa exactamente este formato (texto plano, sin markdown, sin asteriscos ni almohadillas):
+
+[N]. [NOMBRE DEL ÁREA]
+Objetivo: un objetivo concreto y evaluable para este paciente.
+Acciones:
+- Médico: indicaciones concretas (fármacos con dosis y vía cuando corresponda, exámenes, interconsultas, criterios de ajuste).
+- Enfermería/TENS: vigilancia, registros, frecuencia de controles, medidas ambientales o de seguridad.
+- (Incluye psicología, terapia ocupacional o trabajo social SOLO si aplican a esa área.)
+Indicadores y plazo: cómo se medirá el logro y en qué plazo se reevalúa (ej: 24-72 h).
+
+REGLAS:
+- Ajusta cada plan al caso concreto (diagnósticos, semiología, exámenes, fármacos actuales). Nada genérico.
+- Si hay compromiso de conciencia o riesgo vital, ordena primero los planes de mayor prioridad (despeje de conciencia, estudio orgánico, agitación, riesgo suicida).
+- Considera seguridad del paciente: contención solo como última medida, protocolo y registro; interacciones farmacológicas; QTc, síndrome neuroléptico maligno o abstinencia cuando sean pertinentes.
+- Al final agrega una línea que comience con "Prioridades próximas 24-48 h:" con 2 a 4 prioridades.
+- Cierra con: "Sugerencias de apoyo; deben ser validadas por el médico tratante y el equipo."`;
+    await llamarModelo(apiKey,pPlan,oPl);
+    setProgreso('');
+  }catch(err){
+    mostrarError('Error: '+err.message);setProgreso('');
+  }finally{
+    [oEx,oDi,oPl].forEach(o=>o.classList.remove('streaming'));
+    btn.disabled=false;
+  }
+}
+
+function setProgreso(t){
+  const p=document.getElementById('progress');
+  p.style.display=t?'block':'none';
+  p.innerHTML=t?'<span class="spinning">⟳</span> '+t:'';
+  document.getElementById('genBtn').innerHTML=t?'<span class="spinning">⟳</span> Generando…':'✦ Generar examen mental, discusión diagnóstica y plan de cuidados';
+}
+
+async function llamarModelo(apiKey,prompt,outEl){
+  const MAX=3;
+  for(let i=1;i<=MAX;i++){
+    try{
+      outEl.textContent='';outEl.classList.add('streaming');
+      const t=await streamModelo(apiKey,prompt,outEl);
+      if(esValida(t)){outEl.classList.remove('streaming');return t;}
+      outEl.textContent=i<MAX?`(Respuesta incompleta, reintentando ${i+1} de ${MAX}…)`:'';
+      await new Promise(r=>setTimeout(r,1200));
+    }catch(e){
+      if(i>=MAX){outEl.classList.remove('streaming');throw e;}
+      outEl.textContent=`(Modelo ocupado, reintentando ${i+1} de ${MAX}…)`;
+      await new Promise(r=>setTimeout(r,1800));
+    }
+  }
+  outEl.classList.remove('streaming');
+  throw new Error('No se obtuvo una respuesta válida tras varios intentos. Espera unos segundos y vuelve a generar.');
+}
+
+function esValida(t){
+  if(!t||t.length<350)return false;
+  const marcas=['TAREA:','REGLAS:','CONTENIDO (','DATOS:','DIAGNÓSTICOS E HIPÓTESIS','DESCRIPCIÓN SEMIOLÓGICA DE HOY','ÁREAS DE TRABAJO SELECCIONADAS','EXAMEN MENTAL YA REDACTADO','ESTILO:'];
+  return !marcas.some(m=>t.includes(m));
+}
+
+async function streamModelo(apiKey,prompt,outEl){
+  const res=await fetch('https://openrouter.ai/api/v1/chat/completions',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiKey,'HTTP-Referer':'https://niconaish.github.io','X-Title':'UHCIP Evaluacion'},
+    body:JSON.stringify({
+      model:'meta-llama/llama-3.3-70b-instruct:free',
+      models:['meta-llama/llama-3.3-70b-instruct:free','deepseek/deepseek-r1:free','openrouter/free'],
+      stream:true,max_tokens:5000,temperature:0.45,
+      messages:[{role:'user',content:prompt}]
+    })
+  });
+  if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e?.error?.message||('Error HTTP '+res.status));}
+  const reader=res.body.getReader(),dec=new TextDecoder();
+  let buf='',full='';
+  while(true){
+    const{done,value}=await reader.read();if(done)break;
+    buf+=dec.decode(value,{stream:true});
+    const lines=buf.split('\n');buf=lines.pop();
+    for(const line of lines){
+      if(!line.startsWith('data: '))continue;
+      const d=line.slice(6).trim();if(d==='[DONE]')continue;
+      try{const j=JSON.parse(d);const c=j?.choices?.[0]?.delta?.content||'';if(c){full+=c;outEl.textContent=limpiar(full);}}catch(e){}
+    }
+  }
+  return limpiar(full);
+}
+
+function limpiar(t){
+  return t.replace(/<pad>/g,'').replace(/<\/?s>/g,'')
+    .replace(/<think>[\s\S]*?<\/think>/g,'').replace(/<think>[\s\S]*$/,'')
+    .replace(/\*\*/g,'').replace(/^#+\s*/gm,'')
+    .replace(/^\s*(EXAMEN MENTAL|SÍNTESIS Y DISCUSIÓN DIAGNÓSTICA|PLAN DE CUIDADOS INTEGRALES)\s*:?\s*\n/i,'')
+    .trim();
+}
+
+function mostrarError(m){const e=document.getElementById('errMsg');e.style.display=m?'block':'none';e.textContent=m;}
+
+async function copiar(id,btn){
+  await navigator.clipboard.writeText(document.getElementById(id).textContent);
+  const o=btn.textContent;btn.textContent='✓ Copiado';setTimeout(()=>btn.textContent=o,1800);
+}
+async function copiarTodo(btn){
+  const v=id=>document.getElementById(id).value.trim();
+  const txt=`EVOLUCIÓN UHCIP${v('fecha')?' — '+v('fecha'):''}${v('diaHosp')?' ('+v('diaHosp')+')':''}
+
+EXAMEN MENTAL:
+${document.getElementById('outExamen').textContent}
+
+SÍNTESIS Y DISCUSIÓN DIAGNÓSTICA:
+${document.getElementById('outDiscusion').textContent}
+
+PLAN DE CUIDADOS INTEGRALES:
+${document.getElementById('outPlan').textContent}`;
+  await navigator.clipboard.writeText(txt);
+  const o=btn.textContent;btn.textContent='✓ Evolución completa copiada';setTimeout(()=>btn.textContent=o,1800);
+}
+
+init();
+</script>
+</body>
+</html>
