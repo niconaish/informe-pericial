@@ -95,9 +95,9 @@
   <div class="sidebar-sub">Normas 8ª edición (2022)<br>Capítulo XI – Impedimentos Mentales<br>Motor: OpenRouter – Nemotron 3 Ultra (gratuito)</div>
 
   <div class="sidebar-section">
-    <div class="sidebar-label">API Key de OpenRouter</div>
+    <div class="sidebar-label">API Key (Google Gemini u OpenRouter)</div>
     <div class="api-input-wrap">
-      <input type="password" id="apiKey" class="api-input" placeholder="sk-or-v1-…"/>
+      <input type="password" id="apiKey" class="api-input" placeholder="AQ.… o sk-or-v1-… (puedes poner ambas)"/>
       <button class="api-toggle" onclick="toggleKey()" title="Mostrar/ocultar">👁</button>
     </div>
     <div class="api-hint">Tu clave se guarda solo en este navegador y nunca sale de tu computador.</div>
@@ -178,6 +178,62 @@
 </main>
 </div>
 
+<script>
+/* Proveedor gratuito: Google Gemini. Acepta en el campo de clave una clave de Google (AQ. o AIza),
+   una de OpenRouter (sk-or-), o ambas separadas por espacio o coma: usa Gemini y, si falla, OpenRouter. */
+(function(){
+  const nativeFetch=window.fetch.bind(window);
+  const GEMINI_MODELS=['gemini-flash-latest','gemini-flash-lite-latest'];
+  window.fetch=async function(url,opts){
+    if(typeof url!=='string'||!url.includes('openrouter.ai/api/v1/chat/completions')||!opts||!opts.headers)return nativeFetch(url,opts);
+    const h=opts.headers,auth=(h['Authorization']||h['authorization']||'').replace(/^Bearer\s+/i,'');
+    const keys=auth.split(/[\s,;]+/).filter(Boolean);
+    const gKey=keys.find(k=>/^(AQ\.|AIza)/.test(k)),oKey=keys.find(k=>/^sk-or-/.test(k));
+    const conOR=()=>nativeFetch(url,Object.assign({},opts,{headers:Object.assign({},h,{'Authorization':'Bearer '+oKey})}));
+    if(!gKey)return oKey?conOR():nativeFetch(url,opts);
+    const g=await geminiFetch(gKey,JSON.parse(opts.body));
+    if(g.ok||!oKey)return g;
+    return conOR();
+  };
+  async function geminiFetch(key,body){
+    const texto=(body.messages||[]).map(m=>m.content).join('\n\n');
+    const payload={contents:[{role:'user',parts:[{text:texto}]}],generationConfig:{temperature:body.temperature??0.5,maxOutputTokens:16000}};
+    let err={status:500,msg:'sin respuesta'};
+    for(const m of GEMINI_MODELS){
+      let r;
+      try{r=await nativeFetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':streamGenerateContent?alt=sse',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(payload)});}
+      catch(e){err={status:500,msg:'no se pudo conectar con Google ('+e.message+')'};continue;}
+      if(r.ok)return traducir(r);
+      let msg='';try{msg=(await r.json())?.error?.message||'';}catch(e){}
+      err={status:r.status,msg:msg||('HTTP '+r.status)};
+      if(r.status===400||r.status===401||r.status===403)break;
+    }
+    return new Response(JSON.stringify({error:{message:'Gemini: '+err.msg}}),{status:err.status,headers:{'Content-Type':'application/json'}});
+  }
+  function traducir(r){
+    const reader=r.body.getReader(),dec=new TextDecoder(),enc=new TextEncoder();let buf='';
+    return new Response(new ReadableStream({async pull(ctrl){
+      for(;;){
+        const{done,value}=await reader.read();
+        if(done){ctrl.enqueue(enc.encode('data: [DONE]\n\n'));ctrl.close();return;}
+        buf+=dec.decode(value,{stream:true});
+        const lines=buf.split('\n');buf=lines.pop();let out='';
+        for(const l of lines){
+          if(!l.startsWith('data:'))continue;
+          try{
+            const j=JSON.parse(l.slice(5).trim()),c=j?.candidates?.[0]||{};
+            const t=(c.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
+            if(t)out+='data: '+JSON.stringify({choices:[{delta:{content:t}}]})+'\n\n';
+            if(c.finishReason&&c.finishReason!=='STOP')out+='data: '+JSON.stringify({choices:[{delta:{},finish_reason:'length'}]})+'\n\n';
+          }catch(e){}
+        }
+        if(out){ctrl.enqueue(enc.encode(out));return;}
+      }
+    }}),{status:200,headers:{'Content-Type':'text/event-stream'}});
+  }
+})();
+
+</script>
 <script>
 const GRUPOS=[{val:'A',label:'Grupo A – Trastornos mentales orgánicos'},{val:'B',label:'Grupo B – Trastornos por consumo de sustancias'},{val:'C',label:'Grupo C – Esquizofrenia / psicosis / trastornos delirantes'},{val:'D',label:'Grupo D – Trastornos del humor'},{val:'E',label:'Grupo E – Trastornos neuróticos / adaptativos'},{val:'F',label:'Grupo F – Trastornos de personalidad'},{val:'G_RM',label:'Grupo G – Trastorno del desarrollo intelectual (RM)'},{val:'G_TEA',label:'Grupo G – Trastorno del espectro autista (TEA)'}];
 const DIAGS={A:[{v:'demencia_leve',l:'Deterioro cognitivo / demencia leve'},{v:'demencia_moderada',l:'Deterioro cognitivo / demencia moderada'},{v:'demencia_severa',l:'Deterioro cognitivo / demencia severa'},{v:'sindrome_organico',l:'Síndrome orgánico cerebral'},{v:'tmo_otro',l:'Otro trastorno mental orgánico'}],B:[{v:'dep_alcohol',l:'Dependencia al alcohol'},{v:'dep_drogas',l:'Dependencia a drogas (cocaína, pasta base, cannabis, etc.)'},{v:'abuso_alcohol',l:'Abuso de alcohol'},{v:'abuso_drogas',l:'Abuso de drogas'},{v:'pol_sustancias',l:'Politoxicomanía'},{v:'sindrome_abstinencia',l:'Síndrome de abstinencia'},{v:'trastorno_inducido',l:'Trastorno mental inducido por sustancias'}],C:[{v:'esquizofrenia',l:'Esquizofrenia'},{v:'psicosis_lucida',l:'Psicosis lúcida (prob. origen esquizofrénico)'},{v:'trastorno_delirante',l:'Trastorno delirante persistente (paranoia)'},{v:'esquizoafectivo',l:'Trastorno esquizoafectivo'},{v:'psicosis_aguda',l:'Psicosis aguda no orgánica'}],D:[{v:'depresion_leve',l:'Episodio depresivo leve'},{v:'depresion_moderada',l:'Episodio depresivo moderado'},{v:'depresion_severa',l:'Episodio depresivo severo'},{v:'depresion_recurrente',l:'Trastorno depresivo recurrente'},{v:'bipolar',l:'Trastorno afectivo bipolar'},{v:'distimia',l:'Distimia / trastorno del humor persistente'}],E:[{v:'adaptacion',l:'Trastorno de adaptación'},{v:'ansiedad',l:'Trastorno de ansiedad generalizada'},{v:'fobia',l:'Trastorno fóbico / agorafobia'},{v:'tep',l:'Trastorno por estrés postraumático (TEP)'},{v:'ocd',l:'Trastorno obsesivo-compulsivo'},{v:'somatoforme',l:'Trastorno somatoforme / conversivo'}],F:[{v:'tp_limitrofe',l:'Trastorno de personalidad limítrofe'},{v:'tp_histrionico',l:'Trastorno de personalidad histriónico'},{v:'tp_paranoide',l:'Trastorno de personalidad paranoide'},{v:'tp_antisocial',l:'Trastorno de personalidad antisocial'},{v:'tp_otro',l:'Trastorno de personalidad (otro / mixto)'}],G_RM:[{v:'rm_leve',l:'Retraso mental leve (CI 50-70)'},{v:'rm_moderado',l:'Retraso mental moderado (CI 35-49)'},{v:'rm_grave',l:'Retraso mental grave (CI < 35)'},{v:'rm_profundo',l:'Retraso mental profundo (CI < 20)'}],G_TEA:[{v:'tea_asperger',l:'Síndrome de Asperger / TEA leve (Clase I)'},{v:'tea_moderado',l:'TEA moderado (Clase II)'},{v:'tea_severo',l:'TEA severo (Clase III)'},{v:'tea_muy_severo',l:'TEA muy severo (Clase IV-V)'}]};

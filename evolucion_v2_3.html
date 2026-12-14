@@ -117,9 +117,9 @@
   <div class="sb-sub">Evolución diaria · Semiología dirigida · Lista de problemas · Planes de acción</div>
 
   <div class="sb-section">
-    <div class="sb-label">API Key de OpenRouter</div>
+    <div class="sb-label">API Key (Google Gemini u OpenRouter)</div>
     <div class="api-wrap">
-      <input type="password" id="apiKey" class="api-input" placeholder="sk-or-v1-…"/>
+      <input type="password" id="apiKey" class="api-input" placeholder="AQ.… o sk-or-v1-… (puedes poner ambas)"/>
       <button class="api-eye" onclick="toggleKey()">👁</button>
     </div>
     <div class="api-hint">Guardada localmente en este navegador.</div>
@@ -231,6 +231,62 @@
 </main>
 </div>
 
+<script>
+/* Proveedor gratuito: Google Gemini. Acepta en el campo de clave una clave de Google (AQ. o AIza),
+   una de OpenRouter (sk-or-), o ambas separadas por espacio o coma: usa Gemini y, si falla, OpenRouter. */
+(function(){
+  const nativeFetch=window.fetch.bind(window);
+  const GEMINI_MODELS=['gemini-flash-latest','gemini-flash-lite-latest'];
+  window.fetch=async function(url,opts){
+    if(typeof url!=='string'||!url.includes('openrouter.ai/api/v1/chat/completions')||!opts||!opts.headers)return nativeFetch(url,opts);
+    const h=opts.headers,auth=(h['Authorization']||h['authorization']||'').replace(/^Bearer\s+/i,'');
+    const keys=auth.split(/[\s,;]+/).filter(Boolean);
+    const gKey=keys.find(k=>/^(AQ\.|AIza)/.test(k)),oKey=keys.find(k=>/^sk-or-/.test(k));
+    const conOR=()=>nativeFetch(url,Object.assign({},opts,{headers:Object.assign({},h,{'Authorization':'Bearer '+oKey})}));
+    if(!gKey)return oKey?conOR():nativeFetch(url,opts);
+    const g=await geminiFetch(gKey,JSON.parse(opts.body));
+    if(g.ok||!oKey)return g;
+    return conOR();
+  };
+  async function geminiFetch(key,body){
+    const texto=(body.messages||[]).map(m=>m.content).join('\n\n');
+    const payload={contents:[{role:'user',parts:[{text:texto}]}],generationConfig:{temperature:body.temperature??0.5,maxOutputTokens:16000}};
+    let err={status:500,msg:'sin respuesta'};
+    for(const m of GEMINI_MODELS){
+      let r;
+      try{r=await nativeFetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':streamGenerateContent?alt=sse',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(payload)});}
+      catch(e){err={status:500,msg:'no se pudo conectar con Google ('+e.message+')'};continue;}
+      if(r.ok)return traducir(r);
+      let msg='';try{msg=(await r.json())?.error?.message||'';}catch(e){}
+      err={status:r.status,msg:msg||('HTTP '+r.status)};
+      if(r.status===400||r.status===401||r.status===403)break;
+    }
+    return new Response(JSON.stringify({error:{message:'Gemini: '+err.msg}}),{status:err.status,headers:{'Content-Type':'application/json'}});
+  }
+  function traducir(r){
+    const reader=r.body.getReader(),dec=new TextDecoder(),enc=new TextEncoder();let buf='';
+    return new Response(new ReadableStream({async pull(ctrl){
+      for(;;){
+        const{done,value}=await reader.read();
+        if(done){ctrl.enqueue(enc.encode('data: [DONE]\n\n'));ctrl.close();return;}
+        buf+=dec.decode(value,{stream:true});
+        const lines=buf.split('\n');buf=lines.pop();let out='';
+        for(const l of lines){
+          if(!l.startsWith('data:'))continue;
+          try{
+            const j=JSON.parse(l.slice(5).trim()),c=j?.candidates?.[0]||{};
+            const t=(c.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
+            if(t)out+='data: '+JSON.stringify({choices:[{delta:{content:t}}]})+'\n\n';
+            if(c.finishReason&&c.finishReason!=='STOP')out+='data: '+JSON.stringify({choices:[{delta:{},finish_reason:'length'}]})+'\n\n';
+          }catch(e){}
+        }
+        if(out){ctrl.enqueue(enc.encode(out));return;}
+      }
+    }}),{status:200,headers:{'Content-Type':'text/event-stream'}});
+  }
+})();
+
+</script>
 <script>
 const GRUPOS=[
   {val:'B',label:'Grupo B – Trastornos por consumo de sustancias'},
