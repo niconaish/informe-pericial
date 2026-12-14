@@ -126,7 +126,7 @@
   </div>
 
   <div class="sb-footer">
-    Motor: OpenRouter / auto<br>
+    Motor: Nemotron 3 Ultra (gratuito)<br>
     Guías: GES MINSAL Chile<br>
     Uso desde pendrive: compatible<br>
     Versión 1.0
@@ -375,7 +375,8 @@ Redacta en prosa estructurada. Incluye advertencia al final recordando que estas
         'X-Title':'Asistente Clinico Psiquiatrico'
       },
       body:JSON.stringify({
-        model:'openrouter/auto',
+        model:'nvidia/nemotron-3-ultra-550b-a55b:free',
+      models:['nvidia/nemotron-3-ultra-550b-a55b:free','google/gemma-4-31b-it:free','nvidia/nemotron-3.5-super-vl:free'],
         stream:true,
         max_tokens:3500,
         temperature:0.3,

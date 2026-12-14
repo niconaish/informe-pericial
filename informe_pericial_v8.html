@@ -92,7 +92,7 @@
 <aside class="sidebar">
   <div class="sidebar-logo">Superintendencia de Pensiones</div>
   <div class="sidebar-title">Informe Pericial Psiquiátrico</div>
-  <div class="sidebar-sub">Normas 9ª edición (2026) – D.O. 02.02.2026<br>Vigentes desde 01.08.2026 · Cap. XI – Impedimentos Mentales<br>Motor: OpenRouter – Llama 3.3 70B (gratuito)</div>
+  <div class="sidebar-sub">Normas 9ª edición (2026) – D.O. 02.02.2026<br>Vigentes desde 01.08.2026 · Cap. XI – Impedimentos Mentales<br>Motor: OpenRouter – Nemotron 3 Ultra (gratuito)</div>
 
   <div class="sidebar-section">
     <div class="sidebar-label">API Key de OpenRouter</div>
@@ -115,7 +115,7 @@
   </div>
 
   <div class="sidebar-footer">
-    Modelo: Llama 3.3 70B (gratuito)<br>
+    Modelo: Nemotron 3 Ultra (gratuito)<br>
     Plan gratuito: sin tarjeta de crédito<br>
     Clave guardada automáticamente
   </div>
@@ -453,8 +453,8 @@ async function streamModelo(apiKey,prompt,outEl){
       'X-Title':'Informe Pericial Psiquiatrico'
     },
     body:JSON.stringify({
-      model:'meta-llama/llama-3.3-70b-instruct:free',
-      models:['meta-llama/llama-3.3-70b-instruct:free','deepseek/deepseek-r1:free','openrouter/free'],
+      model:'nvidia/nemotron-3-ultra-550b-a55b:free',
+      models:['nvidia/nemotron-3-ultra-550b-a55b:free','google/gemma-4-31b-it:free','nvidia/nemotron-3.5-super-vl:free'],
       stream:true,
       max_tokens:5000,
       temperature:0.5,
@@ -496,7 +496,7 @@ async function streamModelo(apiKey,prompt,outEl){
 }
 
 function limpiarSalida(texto){
-  let t=texto.replace(/<pad>/g,'').replace(/<\/?s>/g,'');
+  let t=texto.replace(/<think>[\s\S]*?<\/think>/g,'').replace(/<think>[\s\S]*$/,'').replace(/<pad>/g,'').replace(/<\/?s>/g,'');
   // Quitar encabezados que el modelo a veces agrega al inicio
   t=t.replace(/^\s*(EXAMEN MENTAL:?|CONCLUSIONES( Y COMENTARIO.*?)?:?|\*\*EXAMEN MENTAL\*\*:?|\*\*CONCLUSIONES\*\*:?)\s*/i,'');
   // Quitar markdown de negritas y títulos
